@@ -14,31 +14,50 @@ An MCP (Model Context Protocol) server that provides tools for interacting with 
 
 ## Installation
 
-```bash
-cd keyword-insights-mcp
-pip install -e .
-```
+### Option 1: Using uvx (Recommended)
 
-## Configuration
-
-Set your Keyword Insights credentials as environment variables:
+No installation required - uvx runs the package in an isolated environment:
 
 ```bash
-export KEYWORD_INSIGHTS_EMAIL="your-email@example.com"
-export KEYWORD_INSIGHTS_PASSWORD="your-password"
+uvx keyword-insights-mcp
 ```
 
-On Windows (PowerShell):
-```powershell
-$env:KEYWORD_INSIGHTS_EMAIL = "your-email@example.com"
-$env:KEYWORD_INSIGHTS_PASSWORD = "your-password"
+If you don't have uv installed, get it from [astral.sh/uv](https://astral.sh/uv).
+
+### Option 2: Using pip
+
+```bash
+pip install keyword-insights-mcp
 ```
+
+> **Note:** If you have multiple Python versions installed, ensure you install with the same Python that will run the server. Use `python -m pip install keyword-insights-mcp` to be explicit.
 
 ## Usage
 
 ### With Claude Desktop
 
-Add to your Claude Desktop configuration (`claude_desktop_config.json`):
+Add to your Claude Desktop configuration file:
+- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+#### Using uvx (Recommended)
+
+```json
+{
+  "mcpServers": {
+    "keyword-insights": {
+      "command": "uvx",
+      "args": ["keyword-insights-mcp"],
+      "env": {
+        "KEYWORD_INSIGHTS_EMAIL": "your-email@example.com",
+        "KEYWORD_INSIGHTS_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+#### Using pip installation
 
 ```json
 {
@@ -58,6 +77,25 @@ Add to your Claude Desktop configuration (`claude_desktop_config.json`):
 ### With Claude Code
 
 Add to your project's `.mcp.json` or Claude Code settings:
+
+#### Using uvx (Recommended)
+
+```json
+{
+  "mcpServers": {
+    "keyword-insights": {
+      "command": "uvx",
+      "args": ["keyword-insights-mcp"],
+      "env": {
+        "KEYWORD_INSIGHTS_EMAIL": "your-email@example.com",
+        "KEYWORD_INSIGHTS_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+#### Using pip installation
 
 ```json
 {

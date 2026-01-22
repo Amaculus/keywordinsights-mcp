@@ -5,6 +5,7 @@ An MCP server that provides tools for interacting with the Keyword Insights API.
 
 import os
 import json
+import base64
 from typing import Any
 
 import httpx
@@ -333,6 +334,11 @@ class KeywordInsightsClient:
         """Get writer agent order results."""
         return await self._request("GET", "/api/writer-agent/order/", params={"id": order_id})
 
+    async def get_auth_token(self) -> str:
+        """Get the current bearer token, authenticating if needed."""
+        await self._ensure_authenticated()
+        return self._token
+
     async def close(self):
         """Close the HTTP client."""
         await self._client.aclose()
@@ -384,6 +390,11 @@ async def list_tools() -> list[Tool]:
         Tool(
             name="get_user",
             description="Get the current user's account data and subscription information",
+            inputSchema={"type": "object", "properties": {}, "required": []},
+        ),
+        Tool(
+            name="get_auth_token",
+            description="Get the current API bearer token for making direct HTTP requests to the Keyword Insights API",
             inputSchema={"type": "object", "properties": {}, "required": []},
         ),
         # Keyword Ranking
@@ -597,14 +608,14 @@ async def list_tools() -> list[Tool]:
         ),
         Tool(
             name="export_insights_order_xlsx",
-            description="Export an insights order to an Excel file",
+            description="Export an insights order to an Excel file. Returns base64-encoded file content if no output_path is provided.",
             inputSchema={
                 "type": "object",
                 "properties": {
                     "order_id": {"type": "string", "description": "The insights order ID"},
-                    "output_path": {"type": "string", "description": "Path to save the xlsx file"},
+                    "output_path": {"type": "string", "description": "Optional path to save the xlsx file. If not provided, returns base64 content."},
                 },
-                "required": ["order_id", "output_path"],
+                "required": ["order_id"],
             },
         ),
         Tool(
@@ -664,6 +675,10 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
         if name == "get_user":
             result = await client.get_user()
             return _json_response(result)
+
+        elif name == "get_auth_token":
+            token = await client.get_auth_token()
+            return _json_response({"token": token, "header": f"Authorization: Bearer {token}"})
 
         # Keyword Ranking
         elif name == "create_advanced_ranking_order":
@@ -786,10 +801,20 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
         elif name == "export_insights_order_xlsx":
             result = await client.export_insights_order_xlsx(arguments["order_id"])
             if result.get("binary"):
-                output_path = arguments["output_path"]
-                with open(output_path, "wb") as f:
-                    f.write(result["content"])
-                return _json_response({"success": True, "path": output_path})
+                output_path = arguments.get("output_path")
+                if output_path:
+                    with open(output_path, "wb") as f:
+                        f.write(result["content"])
+                    return _json_response({"success": True, "path": output_path})
+                else:
+                    # Return base64-encoded content for Claude to save
+                    b64_content = base64.b64encode(result["content"]).decode("utf-8")
+                    return _json_response({
+                        "success": True,
+                        "filename": f"keywords_insights_{arguments['order_id']}.xlsx",
+                        "content_base64": b64_content,
+                        "size_bytes": len(result["content"]),
+                    })
             return _json_response(result)
 
         elif name == "list_insights_orders":
