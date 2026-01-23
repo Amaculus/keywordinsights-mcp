@@ -22,7 +22,13 @@ class KeywordInsightsClient:
 
     def __init__(self):
         self._token: str | None = None
-        self._client = httpx.AsyncClient(base_url=BASE_URL, timeout=60.0)
+        # Separate timeouts: 10s connect, 120s read (for large downloads)
+        timeout = httpx.Timeout(10.0, read=120.0)
+        self._client = httpx.AsyncClient(
+            base_url=BASE_URL,
+            timeout=timeout,
+            http2=True,  # HTTP/2 is often faster
+        )
 
     async def _ensure_authenticated(self) -> None:
         """Ensure we have a valid auth token."""
